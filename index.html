@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Islamy — Islamic Knowledge Chatbot</title>
+
+  <!-- Tailwind & Icons -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+
+  <!-- Open Graph / Twitter / SEO -->
+  <meta property="og:title" content="Islamy Chatbot">
+  <meta property="og:description" content="Islamy Chatbot — your AI-powered assistant for Islamic guidance, daily duas, and reminders.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://yassino14.github.io/islamy/">
+  <meta property="og:image" content="https://yassino14.github.io/Islamy-Chatbot/islam.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Islamy Chatbot cover">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Islamy Chatbot">
+  <meta name="twitter:description" content="Your Islamic AI assistant for Quranic knowledge, hadith, duas, and reminders.">
+  <meta name="twitter:image" content="https://yassino14.github.io/islamy/islam.jpg">
+  <meta name="description" content="Islamy Chatbot helps you with Islamic knowledge, Quran, Hadith, duas, prayer times, and reminders — powered by AI.">
+  <meta name="keywords" content="Islam, chatbot, Islamy Chatbot, Quran, Hadith, dua, prayer times, Muslim, Islamic AI, Islamic assistant, Yassine Louati">
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    html { scroll-behavior: smooth; }
+    body { font-family: 'Inter', sans-serif; }
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    .animate-spin { animation: spin 1s linear infinite; }
+    .message-item { opacity: 0; transform: translateY(10px); transition: opacity 0.28s ease-out, transform 0.28s ease-out; }
+    .message-item.visible { opacity: 1; transform: translateY(0); }
+    .nav-item { position: relative; padding: 8px 12px; border-radius: 8px; font-size: 14px; font-weight: 600; color: #374151; transition: color 0.18s, background-color 0.18s; }
+    .dark .nav-item { color: #d1d5db; }
+    .nav-item:hover { color: #059669; background: rgba(5,150,105,0.06); }
+    .dark .nav-item:hover { color: #34d399; background: rgba(52,211,153,0.06); }
+    .nav-item.active { color: #059669; }
+    .dark .nav-item.active { color: #6ee7b7; }
+    .nav-item.active::after { content: ''; position: absolute; bottom: -8px; left: 12px; right: 12px; height: 3px; background-color: #059669; border-radius: 9999px; }
+    .dark .nav-item.active::after { background-color: #34d399; }
+    #api-key-banner.error { border-color: #ef4444; }
+    #api-key-banner.error input { border-color: #ef4444; outline: none; }
+    .content-card { transition: transform .14s ease, box-shadow .14s ease; }
+    .content-card:hover { transform: translateY(-6px); box-shadow: 0 12px 30px rgba(2,6,23,0.08); }
+    @media (max-width: 768px) { #messages-list { height: 52vh !important; } }
+    /* ensure icons align */
+    .platform-icon { width: 28px; height: 28px; display:inline-flex; align-items:center; justify-content:center; }
+  </style>
+</head>
+<body class="bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 transition-colors duration-300">
+
+  <!-- API key banner -->
+  <div id="api-key-banner" class="fixed top-0 left-0 right-0 z-[60] bg-yellow-100 dark:bg-yellow-900/50 p-2 text-center border-b border-yellow-300 dark:border-yellow-700 transition-all">
+    <label for="api-key-input" class="text-xs text-yellow-800 dark:text-yellow-200">
+      Enter your Google Gemini API Key:
+      <input type="password" id="api-key-input" class="mx-2 p-1 text-xs rounded-md border border-yellow-400 bg-white/50 dark:bg-gray-800 focus:ring-2 focus:ring-emerald-500 focus:outline-none" placeholder="Paste your key here...">
+    </label>
+    <a href="https://aistudio.google.com/" target="_blank" class="text-xs text-emerald-700 dark:text-emerald-400 hover:underline ml-2">How to get a key?</a>
+    <button id="save-key-btn" class="ml-2 px-2 py-1 text-xs bg-emerald-600 text-white rounded hover:bg-emerald-700">Save</button>
+  </div>
+
+  <!-- Navbar -->
+  <nav id="navbar" class="fixed top-[41px] left-0 right-0 z-50 transition-all duration-300">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16">
+        <div class="flex items-center gap-4">
+          <a href="#home" class="text-2xl font-bold text-emerald-700 dark:text-emerald-500">Islamy</a>
+        </div>
+
+        <!-- Desktop nav -->
+        <div class="hidden md:flex items-center space-x-3">
+          <a href="#home" class="nav-item active" data-section="home">Home</a>
+          <a href="#quran" class="nav-item" data-section="quran">Quran</a>
+          <a href="#hadith" class="nav-item" data-section="hadith">Hadith</a>
+          <a href="#prophets" class="nav-item" data-section="prophets">Prophets</a>
+          <a href="#sahaba" class="nav-item" data-section="sahaba">Sahaba</a>
+          <a href="#about" class="nav-item" data-section="about">About</a>
+          <a href="#contact" class="nav-item" data-section="contact">Contact</a>
+          <button id="language-toggle" class="px-3 py-2 rounded-md text-sm font-medium">AR</button>
+          <button id="theme-toggle" class="p-2 rounded-full">
+            <i data-lucide="sun" class="h-5 w-5 block dark:hidden"></i>
+            <i data-lucide="moon" class="h-5 w-5 hidden dark:block"></i>
+          </button>
+        </div>
+
+        <!-- Mobile controls -->
+        <div class="md:hidden flex items-center gap-2">
+          <button id="language-toggle-mobile" class="px-3 py-2 rounded-md text-sm font-medium">AR</button>
+          <button id="theme-toggle-mobile" class="p-2 rounded-full">
+            <i data-lucide="sun" class="h-5 w-5 block dark:hidden"></i>
+            <i data-lucide="moon" class="h-5 w-5 hidden dark:block"></i>
+          </button>
+          <button id="mobile-menu-button" class="p-2 ml-2 rounded-md border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
+            <i data-lucide="menu" class="h-6 w-6"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile menu -->
+    <div id="mobile-menu" class="md:hidden hidden bg-white dark:bg-gray-900 shadow-lg">
+      <div class="px-2 pt-2 pb-3 space-y-1">
+        <a href="#home" class="block px-3 py-2 rounded-md text-base font-medium text-emerald-700 bg-emerald-50 dark:bg-emerald-900/30 dark:text-emerald-400" data-section="home">Home</a>
+        <a href="#quran" class="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800" data-section="quran">Quran</a>
+        <a href="#hadith" class="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800" data-section="hadith">Hadith</a>
+        <a href="#prophets" class="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800" data-section="prophets">Prophets</a>
+        <a href="#sahaba" class="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800" data-section="sahaba">Sahaba</a>
+        <a href="#about" class="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800" data-section="about">About</a>
+        <a href="#contact" class="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800" data-section="contact">Contact</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <main id="home" class="pt-40 pb-12 min-h-screen px-4">
+    <div class="max-w-6xl mx-auto">
+
+      <!-- Chat (big) -->
+      <div id="chat-section" class="w-full mx-auto">
+        <div id="chat-card" class="w-full max-w-4xl mx-auto bg-white dark:bg-gray-900/80 backdrop-blur-sm shadow-2xl rounded-lg border border-emerald-100 dark:border-emerald-900/30">
+          <div id="chat-header" class="relative p-4 bg-gradient-to-r from-emerald-600 to-emerald-500 text-white rounded-t-lg flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <i data-lucide="sparkles" class="h-5 w-5"></i>
+              <h2 id="chat-title" class="text-lg font-semibold">Ask about Islamic knowledge</h2>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="voice-btn" title="Voice (coming soon)" class="p-2 rounded-md hover:bg-white/20"><i data-lucide="mic" class="h-4 w-4"></i></button>
+              <button id="clear-chat-button" title="Clear Chat" class="p-2 rounded-md hover:bg-white/20"><i data-lucide="trash-2" class="h-4 w-4"></i></button>
+            </div>
+          </div>
+
+          <div id="messages-list" class="h-[65vh] overflow-y-auto p-6"></div>
+
+          <div class="p-4 border-t border-gray-200 dark:border-gray-800">
+            <form id="chat-form" class="flex w-full gap-2">
+              <input id="chat-input" type="text" class="flex-1 p-3 border rounded-md bg-gray-50 dark:bg-gray-800 focus:ring-2 focus:ring-emerald-500 focus:outline-none" placeholder="Ask a question...">
+              <button id="send-button" type="submit" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-md flex items-center justify-center" disabled>
+                <i data-lucide="send" class="h-4 w-4"></i>
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- QURAN SECTION (20 verses) -->
+      <section id="quran" class="mt-12 py-8 bg-gray-50 dark:bg-gray-800 rounded-xl hidden">
+        <div class="max-w-5xl mx-auto px-6">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-2xl font-bold text-emerald-600 dark:text-emerald-400">Quranic Verses (selected)</h2>
+            <input id="quran-search" type="search" placeholder="Search verses or keywords..." class="p-2 rounded-md border bg-white dark:bg-gray-900 focus:ring-2 focus:ring-emerald-500" />
+          </div>
+
+          <div id="quran-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- 20 verse cards (concise paraphrases & short explanation) -->
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Al-Fātiḥah (1:1–7) — Opening</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2"><em>“In the name of Allah, the Most Merciful...”</em></p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Explanation: Central opening prayer used in every unit of prayer; summarizes praise, guidance, and asking for the straight path.</p>
+              <div class="flex gap-2">
+                <button class="copy-verse px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Al-Fatiha — prayer for guidance and praise to Allah.">Copy</button>
+                <a href="https://quran.com/1" target="_blank" rel="noopener noreferrer" class="px-3 py-1 border rounded text-sm">Quran.com</a>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Ayat al-Kursi (2:255)</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">“Allah — there is no deity except Him, the Ever-Living, Sustainer of all...”</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Explanation: Emphasizes Allah’s uniqueness and sovereignty; recited for protection.</p>
+              <div class="flex gap-2">
+                <button class="copy-verse px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Ayat al-Kursi — Allah's sovereignty and protection.">Copy</button>
+                <a href="https://quran.com/2/255" target="_blank" rel="noopener noreferrer" class="px-3 py-1 border rounded text-sm">Quran.com</a>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Surah Al-Ikhlās (112:1–4)</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">Declaration of God's absolute oneness.</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Explanation: Concise statement of monotheism — foundational creed.</p>
+              <div class="flex gap-2">
+                <button class="copy-verse px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Surah Ikhlas — God is One.">Copy</button>
+                <a href="https://quran.com/112" target="_blank" rel="noopener noreferrer" class="px-3 py-1 border rounded text-sm">Quran.com</a>
+              </div>
+            </article>
+
+            <!-- 17 more verse cards (short) -->
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Surah Al-Baqarah 2:286</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">“Allah does not burden a soul beyond that it can bear...”</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Explanation: Comfort and responsibility — Allah’s justice and mercy.</p>
+              <div class="flex gap-2">
+                <button class="copy-verse px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Allah does not burden a soul beyond its capacity.">Copy</button>
+                <a href="https://quran.com/2/286" target="_blank" rel="noopener noreferrer" class="px-3 py-1 border rounded text-sm">Quran.com</a>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Surah Al-Anfal 8:46</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">“And obey Allah and His Messenger and do not dispute and [thus] lose courage and [then] your strength would depart...”</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Explanation: Unity and obedience are vital for community strength.</p>
+              <div class="flex gap-2">
+                <button class="copy-verse px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Obey Allah and His Messenger; avoid divisiveness.">Copy</button>
+                <a href="https://quran.com/8/46" target="_blank" rel="noopener noreferrer" class="px-3 py-1 border rounded text-sm">Quran.com</a>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Surah Ar-Rahman (55:1–4)</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">“The Most Merciful. Taught the Qur’an. Created man...”</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Explanation: Highlights Allah's mercy and the gift of revelation.</p>
+              <div class="flex gap-2">
+                <button class="copy-verse px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Ar-Rahman — Allah's mercy and revelation.">Copy</button>
+                <a href="https://quran.com/55" target="_blank" rel="noopener noreferrer" class="px-3 py-1 border rounded text-sm">Quran.com</a>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Surah An-Nisa 4:36</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">“Worship Allah and associate none with Him, and show kindness to parents...”</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Explanation: Worship plus social ethics including family and neighbors.</p>
+              <div class="flex gap-2">
+                <button class="copy-verse px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Worship Allah alone and be kind to family and neighbors.">Copy</button>
+                <a href="https://quran.com/4/36" target="_blank" rel="noopener noreferrer" class="px-3 py-1 border rounded text-sm">Quran.com</a>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Surah Al-Ma'idah 5:32</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">“Whoever kills a soul... it is as if he killed all mankind...”</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Explanation: Sanctity of life and the severe prohibition of unjust killing.</p>
+              <div class="flex gap-2">
+                <button class="copy-verse px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="The sanctity of human life — killing one is like killing all.">Copy</button>
+                <a href="https://quran.com/5/32" target="_blank" rel="noopener noreferrer" class="px-3 py-1 border rounded text-sm">Quran.com</a>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Surah Al-Isra 17:23</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">“…And your Lord has decreed that you not worship except Him, and to parents, good treatment.”</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Explanation: Priority of tawhid and honoring parents.</p>
+              <div class="flex gap-2">
+                <button class="copy-verse px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Worship Allah alone and treat parents kindly.">Copy</button>
+                <a href="https://quran.com/17/23" target="_blank" rel="noopener noreferrer" class="px-3 py-1 border rounded text-sm">Quran.com</a>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Surah Az-Zumar 39:53</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">“Say: O My servants who have transgressed against themselves — despair not of the mercy of Allah…”</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Explanation: Encouragement to repent — Allah’s mercy is vast.</p>
+              <div class="flex gap-2">
+                <button class="copy-verse px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Do not despair of Allah's mercy; turn back to Him.">Copy</button>
+                <a href="https://quran.com/39/53" target="_blank" rel="noopener noreferrer" class="px-3 py-1 border rounded text-sm">Quran.com</a>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Surah Al-Anbiya 21:107</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">“And We have not sent you, [O Muhammad], except as a mercy to the worlds.”</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Explanation: The Prophet's mission centered on mercy and guidance for humanity.</p>
+              <div class="flex gap-2">
+                <button class="copy-verse px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="The Prophet ﷺ is sent as a mercy to all worlds.">Copy</button>
+                <a href="https://quran.com/21/107" target="_blank" rel="noopener noreferrer" class="px-3 py-1 border rounded text-sm">Quran.com</a>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Surah Al-Hujurat 49:13</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">“O mankind, indeed We have created you from male and female and made you peoples and tribes that you may know one another…”</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Explanation: Human diversity is meant for recognition, not arrogance.</p>
+              <div class="flex gap-2">
+                <button class="copy-verse px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Human diversity exists so people may know each other; nobility in piety.">Copy</button>
+                <a href="https://quran.com/49/13" target="_blank" rel="noopener noreferrer" class="px-3 py-1 border rounded text-sm">Quran.com</a>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Surah Al-Baqarah 2:183</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">“O you who have believed, decreed upon you is fasting as it was decreed upon those before you…”</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Explanation: Rationale of fasting—discipline, empathy, and God-consciousness.</p>
+              <div class="flex gap-2">
+                <button class="copy-verse px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Fasting is prescribed as spiritual discipline and empathy.">Copy</button>
+                <a href="https://quran.com/2/183" target="_blank" rel="noopener noreferrer" class="px-3 py-1 border rounded text-sm">Quran.com</a>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Surah Al-Mulk 67:2</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">“He who created death and life to test you [as to] which of you is best in deed…”</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Explanation: Life is a test; deeds matter in assessment before Allah.</p>
+              <div class="flex gap-2">
+                <button class="copy-verse px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Life and death are tests to see who acts best.">Copy</button>
+                <a href="https://quran.com/67/2" target="_blank" rel="noopener noreferrer" class="px-3 py-1 border rounded text-sm">Quran.com</a>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Surah Ash-Sharh 94:5–6</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">“So verily, with the hardship, there is relief. Verily, with the hardship, there is relief.”</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Explanation: Reassurance that hardship is accompanied by ease; patience rewarded.</p>
+              <div class="flex gap-2">
+                <button class="copy-verse px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="With every hardship comes relief.">Copy</button>
+                <a href="https://quran.com/94/5-6" target="_blank" rel="noopener noreferrer" class="px-3 py-1 border rounded text-sm">Quran.com</a>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Surah Al-Kafirun 109:1–6</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">Clear statement of religious distinction and non-compromise in worship.</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Explanation: Firmness in monotheistic devotion without insulting others.</p>
+              <div class="flex gap-2">
+                <button class="copy-verse px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="To you your religion, to me mine — firm devotion.">Copy</button>
+                <a href="https://quran.com/109" target="_blank" rel="noopener noreferrer" class="px-3 py-1 border rounded text-sm">Quran.com</a>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Surah An-Nahl 16:90</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">“Indeed, Allah orders justice and good conduct and giving to relatives and forbids immorality…”</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Explanation: Ethical core: justice, kindness and generosity.</p>
+              <div class="flex gap-2">
+                <button class="copy-verse px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Allah commands justice, kindness, and generosity.">Copy</button>
+                <a href="https://quran.com/16/90" target="_blank" rel="noopener noreferrer" class="px-3 py-1 border rounded text-sm">Quran.com</a>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Surah Al-Asr 103:1–3</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">Short surah: emphasis on time, faith, righteous deeds, truth, and patience.</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Explanation: Life is meaningful when combined with faith, action, truth, and patience.</p>
+              <div class="flex gap-2">
+                <button class="copy-verse px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Faith + good deeds + truth + patience = success.">Copy</button>
+                <a href="https://quran.com/103" target="_blank" rel="noopener noreferrer" class="px-3 py-1 border rounded text-sm">Quran.com</a>
+              </div>
+            </article>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- HADITH SECTION (20 important hadiths) -->
+      <section id="hadith" class="mt-12 py-8 bg-gray-50 dark:bg-gray-800 rounded-xl hidden">
+        <div class="max-w-5xl mx-auto px-6">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-2xl font-bold text-emerald-600 dark:text-emerald-400">Hadith Explanations (selected)</h2>
+            <input id="hadith-search" type="search" placeholder="Search hadith or keywords..." class="p-2 rounded-md border bg-white dark:bg-gray-900 focus:ring-2 focus:ring-emerald-500" />
+          </div>
+
+          <div id="hadith-list" class="grid grid-cols-1 gap-4">
+            <!-- 20 hadiths -->
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Intention (Niyaa)</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">“Actions are judged by intentions.”</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Explanation: The inner motive defines the spiritual value of deeds.</p>
+              <div class="flex gap-2">
+                <button class="copy-hadith px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Actions are judged by intentions.">Copy</button>
+                <a href="https://sunnah.com/" target="_blank" rel="noopener noreferrer" class="px-3 py-1 border rounded text-sm">Source</a>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Character (Akhlaq)</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">“The best among you are those who have the best manners and character.”</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Explanation: Faith expresses through behavior and compassion.</p>
+              <div class="flex gap-2">
+                <button class="copy-hadith px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="The best are those with the best character.">Copy</button>
+                <a href="https://sunnah.com/" target="_blank" rel="noopener noreferrer" class="px-3 py-1 border rounded text-sm">Source</a>
+              </div>
+            </article>
+
+            <!-- Add 18 more succinct hadith cards -->
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Seeking Knowledge</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">“Seeking knowledge is obligatory upon every Muslim.”</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Explanation: Importance of learning for guidance and practice.</p>
+              <div class="flex gap-2">
+                <button class="copy-hadith px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Seeking knowledge is obligatory upon every Muslim.">Copy</button>
+                <a href="https://sunnah.com/" target="_blank" rel="noopener noreferrer" class="px-3 py-1 border rounded text-sm">Source</a>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Mercy</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">“The merciful are shown mercy by the Merciful. Be merciful to those on earth and the One above the heavens will be merciful to you.”</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Explanation: Encourages kindness as a means to receive Allah's mercy.</p>
+              <div class="flex gap-2">
+                <button class="copy-hadith px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Show mercy to get mercy.">Copy</button>
+                <a href="https://sunnah.com/" target="_blank" rel="noopener noreferrer" class="px-3 py-1 border rounded text-sm">Source</a>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Intention in Charity</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">“When a man dies his deeds come to an end except for three: ongoing charity, knowledge which benefits, and a righteous child who prays for him.”</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Explanation: Encourages sustainable good acts and beneficial legacy.</p>
+              <div class="flex gap-2">
+                <button class="copy-hadith px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Deeds continue via Sadaqah Jariyah, beneficial knowledge, and righteous child.">Copy</button>
+                <a href="https://sunnah.com/" target="_blank" rel="noopener noreferrer" class="px-3 py-1 border rounded text-sm">Source</a>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Honesty</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">“Truthfulness leads to righteousness, and righteousness leads to Paradise.”</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Explanation: Moral chain beginning with truth.</p>
+              <div class="flex gap-2">
+                <button class="copy-hadith px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Truthfulness leads to righteousness and Paradise.">Copy</button>
+                <a href="https://sunnah.com/" target="_blank" rel="noopener noreferrer" class="px-3 py-1 border rounded text-sm">Source</a>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Good Treatment of Family</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">“The best of you are those who are best to their families.”</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Explanation: Emphasises domestic kindness as crucial in faith.</p>
+              <div class="flex gap-2">
+                <button class="copy-hadith px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="The best among you are the best to their families.">Copy</button>
+                <a href="https://sunnah.com/" target="_blank" rel="noopener noreferrer" class="px-3 py-1 border rounded text-sm">Source</a>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Helping Others</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">“Whoever relieves a Muslim of a burden of this world, Allah will relieve him of a burden on the Day of Judgment.”</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Explanation: Service to others is rewarded in the hereafter.</p>
+              <div class="flex gap-2">
+                <button class="copy-hadith px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Relieve others' burdens and Allah will relieve yours.">Copy</button>
+                <a href="https://sunnah.com/" target="_blank" rel="noopener noreferrer" class="px-3 py-1 border rounded text-sm">Source</a>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Simplicity and Moderation</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">“The Prophet ﷺ lived simply; whoever resembles him belongs to him.”</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Explanation: Encourages moderation and following the Prophet’s character.</p>
+              <div class="flex gap-2">
+                <button class="copy-hadith px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Live simply and follow the Prophet's character.">Copy</button>
+                <a href="https://sunnah.com/" target="_blank" rel="noopener noreferrer" class="px-3 py-1 border rounded text-sm">Source</a>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Seeking Forgiveness</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">“Whoever frequently seeks forgiveness, Allah will grant him relief and provision.”</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Explanation: Taubah and istighfar bring spiritual and worldly relief.</p>
+              <div class="flex gap-2">
+                <button class="copy-hadith px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Frequently seek forgiveness; Allah provides relief.">Copy</button>
+                <a href="https://sunnah.com/" target="_blank" rel="noopener noreferrer" class="px-3 py-1 border rounded text-sm">Source</a>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">No Harm</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">“There should be neither harming nor reciprocating harm.”</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Explanation: Principle of preventing harm in social life.</p>
+              <div class="flex gap-2">
+                <button class="copy-hadith px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="No harm and no reciprocation of harm.">Copy</button>
+                <a href="https://sunnah.com/" target="_blank" rel="noopener noreferrer" class="px-3 py-1 border rounded text-sm">Source</a>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Helping the Needy</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">“He is not a believer whose stomach is filled while his neighbor goes hungry.”</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Explanation: Social responsibility to care for neighbors and community.</p>
+              <div class="flex gap-2">
+                <button class="copy-hadith px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="A believer cares for neighbors and the needy.">Copy</button>
+                <a href="https://sunnah.com/" target="_blank" rel="noopener noreferrer" class="px-3 py-1 border rounded text-sm">Source</a>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Sincerity in Worship</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">“Allah does not accept deeds except those done sincerely for Him.”</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Explanation: Importance of pure intention in worship and charity.</p>
+              <div class="flex gap-2">
+                <button class="copy-hadith px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Deeds must be sincere for acceptance.">Copy</button>
+                <a href="https://sunnah.com/" target="_blank" rel="noopener noreferrer" class="px-3 py-1 border rounded text-sm">Source</a>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Love for Others</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">“None of you truly believes until you love for your brother what you love for yourself.”</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Explanation: Empathy and altruism are part of genuine faith.</p>
+              <div class="flex gap-2">
+                <button class="copy-hadith px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Love for others what you love for yourself.">Copy</button>
+                <a href="https://sunnah.com/" target="_blank" rel="noopener noreferrer" class="px-3 py-1 border rounded text-sm">Source</a>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Prayer is Light</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">“The first matter that the servant will be brought to account for on the Day of Judgment is prayer.”</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Explanation: Emphasizes the centrality of prayer in the believer's life.</p>
+              <div class="flex gap-2">
+                <button class="copy-hadith px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Prayer will be first brought to account on Judgment Day.">Copy</button>
+                <a href="https://sunnah.com/" target="_blank" rel="noopener noreferrer" class="px-3 py-1 border rounded text-sm">Source</a>
+              </div>
+            </article>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- PROPHETS SECTION (20 stories) -->
+      <section id="prophets" class="mt-12 py-8 bg-gray-50 dark:bg-gray-800 rounded-xl hidden">
+        <div class="max-w-5xl mx-auto px-6">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-2xl font-bold text-emerald-600 dark:text-emerald-400">Prophets Stories (selected)</h2>
+            <input id="prophets-search" type="search" placeholder="Search prophet or story..." class="p-2 rounded-md border bg-white dark:bg-gray-900 focus:ring-2 focus:ring-emerald-500" />
+          </div>
+
+          <div id="prophets-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- 20 prophets: concise summaries -->
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Prophet Adam (Adam عليه السلام)</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">First human and first prophet; taught the names of all things, placed in Paradise then sent to earth after slip; taught repentance and guidance.</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Lesson: accountability, repentance, and mercy.</p>
+              <div class="flex gap-2">
+                <button class="copy-story px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Prophet Adam: first human, taught knowledge, repentance and mercy.">Copy</button>
+                <a href="https://quran.com/2/30-39" target="_blank" rel="noopener noreferrer" class="px-3 py-1 border rounded text-sm">Quran reference</a>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Prophet Nuh (Noah عليه السلام)</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">Preached monotheism for centuries, built the ark by Allah's command, saved believers from the great flood while many rejected him.</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Lesson: perseverance and obedience in the face of rejection.</p>
+              <div class="flex gap-2">
+                <button class="copy-story px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Prophet Nuh: preached long, built the ark, exemplifies perseverance.">Copy</button>
+                <a href="https://quran.com/11" target="_blank" rel="noopener noreferrer" class="px-3 py-1 border rounded text-sm">Surah Hud/Yusuf</a>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Prophet Hud (Hud عليه السلام)</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">Sent to the people of 'Ad who were powerful but arrogant; called them back to worship Allah — many were destroyed after persisting in wrongdoing.</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Lesson: humility before Divine authority.</p>
+              <div class="flex gap-2">
+                <button class="copy-story px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Prophet Hud: called the people of 'Ad to humility and monotheism.">Copy</button>
+                <a href="https://quran.com/11" target="_blank" rel="noopener noreferrer" class="px-3 py-1 border rounded text-sm">Surah Hud</a>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Prophet Ṣāliḥ (Salih عليه السلام)</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">Sent to Thamud; performed the miracle of the she-camel as a sign; many rejected and faced punishment.</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Lesson: respect for clear signs and prophetic guidance.</p>
+              <div class="flex gap-2">
+                <button class="copy-story px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Prophet Salih: miracle of the she-camel; warning against arrogance.">Copy</button>
+                <a href="https://quran.com/11" target="_blank" rel="noopener noreferrer" class="px-3 py-1 border rounded text-sm">Surah Hud</a>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Prophet Ibrahim (Abraham عليه السلام)</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">The friend of Allah, rebuilt the Kaʿba with Isma'il, exemplifies submission (Ibrahim's willingness to sacrifice his son is a test of devotion).</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Lesson: absolute trust and submission to Allah’s command.</p>
+              <div class="flex gap-2">
+                <button class="copy-story px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Prophet Ibrahim: model of tawakkul and submission to Allah.">Copy</button>
+                <a href="https://quran.com/2/124-141" target="_blank" rel="noopener noreferrer" class="px-3 py-1 border rounded text-sm">Quran reference</a>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Prophet Lūt (Lot عليه السلام)</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">Preached against immorality and warned his people; delivered the righteous and punished the corrupt.</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Lesson: moral accountability and courage to speak truth.</p>
+              <div class="flex gap-2">
+                <button class="copy-story px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Prophet Lut: warned his people against immorality; exemplifies steadfastness.">Copy</button>
+                <a href="https://quran.com/7/80-84" target="_blank" rel="noopener noreferrer" class="px-3 py-1 border rounded text-sm">Quran reference</a>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Prophet Ismā'īl (Ishmael عليه السلام)</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">Son of Ibrahim, associated with patience and obedience; assisted in rebuilding the Kaʿba and established prayer traditions.</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Lesson: youth obedience and family devotion to worship.</p>
+              <div class="flex gap-2">
+                <button class="copy-story px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Prophet Isma'il: patience, obedience and helping in rebuilding the Kaaba.">Copy</button>
+                <a href="https://quran.com/37/100-111" target="_blank" rel="noopener noreferrer" class="px-3 py-1 border rounded text-sm">Quran reference</a>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Prophet Isḥāq (Isaac عليه السلام)</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">Son of Ibrahim and father of Ya'qub; continued the legacy of prophethood and faithfulness to Allah.</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Lesson: continuity of prophetic guidance across generations.</p>
+              <div class="flex gap-2">
+                <button class="copy-story px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Prophet Ishaq: continuation of Ibrahim's legacy and prophetic line.">Copy</button>
+                <a href="https://quran.com/21/72" target="_blank" rel="noopener noreferrer" class="px-3 py-1 border rounded text-sm">Quran reference</a>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Prophet Ya'qub (Jacob عليه السلام)</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">Known for patience over the loss of Yusuf and steadfast faith; father of the twelve tribes (children) of Israel.</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Lesson: patience, trust, and family faith.</p>
+              <div class="flex gap-2">
+                <button class="copy-story px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Prophet Ya'qub: patience amid hardship and family ties.">Copy</button>
+                <a href="https://quran.com/12" target="_blank" rel="noopener noreferrer" class="px-3 py-1 border rounded text-sm">Surah Yusuf</a>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Prophet Yusuf (Joseph عليه السلام)</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">Sold into slavery, faced false accusation, remained patient, interpreted dreams, rose to authority and forgave his brothers.</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Lesson: patience, forgiveness, and divine wisdom in trials.</p>
+              <div class="flex gap-2">
+                <button class="copy-story px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Prophet Yusuf: patience through betrayal, patience rewarded, forgiveness.">Copy</button>
+                <a href="https://quran.com/12" target="_blank" rel="noopener noreferrer" class="px-3 py-1 border rounded text-sm">Surah Yusuf</a>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Prophet Mūsā (Moses عليه السلام)</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">Confronted Pharaoh, led the Exodus, received the Torah, and showed patience in guiding the Israelites.</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Lesson: leadership, courage, and reliance on Allah.</p>
+              <div class="flex gap-2">
+                <button class="copy-story px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Prophet Musa: leader against tyranny and recipient of revelation.">Copy</button>
+                <a href="https://quran.com/20" target="_blank" rel="noopener noreferrer" class="px-3 py-1 border rounded text-sm">Quran reference</a>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Prophet Hārūn (Aaron عليه السلام)</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">Brother of Musa; served as his helper and speaker; supported Moses in guiding the people.</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Lesson: cooperation and support in prophetic mission.</p>
+              <div class="flex gap-2">
+                <button class="copy-story px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Prophet Harun: helper and speaker supporting Musa's mission.">Copy</button>
+                <a href="https://quran.com/20" target="_blank" rel="noopener noreferrer" class="px-3 py-1 border rounded text-sm">Quran reference</a>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Prophet Dawud (David عليه السلام)</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">A king-prophet known for beautiful recitation, wise judgment, and the Psalms (Zabur).</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Lesson: combining worship, justice, and gratitude.</p>
+              <div class="flex gap-2">
+                <button class="copy-story px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Prophet Dawud: worshipful king, given the Zabur and wisdom.">Copy</button>
+                <a href="https://quran.com/38" target="_blank" rel="noopener noreferrer" class="px-3 py-1 border rounded text-sm">Quran reference</a>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Prophet Sulaymān (Solomon عليه السلام)</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">Blessed with kingdom, judgment, and communication with creatures; maintained gratitude and justice.</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Lesson: wise stewardship and humility before Allah.</p>
+              <div class="flex gap-2">
+                <button class="copy-story px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Prophet Sulaiman: wise ruler gifted with unique signs and justice.">Copy</button>
+                <a href="https://quran.com/38" target="_blank" rel="noopener noreferrer" class="px-3 py-1 border rounded text-sm">Quran reference</a>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Prophet Ilyās (Elijah عليه السلام)</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">Preached to his people to return to the worship of Allah and avoid idolatry; upheld monotheism.</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Lesson: steadfastness in calling to tawhid.</p>
+              <div class="flex gap-2">
+                <button class="copy-story px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Prophet Ilyas: called his people back to worship Allah alone.">Copy</button>
+                <a href="https://quran.com/37/123-132" target="_blank" rel="noopener noreferrer" class="px-3 py-1 border rounded text-sm">Quran reference</a>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Prophet Yunus (Jonah عليه السلام)</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">Swallowed by a large fish after leaving his mission; repented and was saved — story of repentance and mercy.</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Lesson: admit mistakes, repent sincerely, and trust Allah’s mercy.</p>
+              <div class="flex gap-2">
+                <button class="copy-story px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Prophet Yunus: repentance and Allah's mercy after trial.">Copy</button>
+                <a href="https://quran.com/10/98-99" target="_blank" rel="noopener noreferrer" class="px-3 py-1 border rounded text-sm">Quran reference</a>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Prophet Zakariyyā (Zechariah عليه السلام)</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">An elderly prophet who prayed for offspring; Allah granted him Yahya (John) as a sign of Divine power.</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Lesson: persistence in prayer and Divine timing.</p>
+              <div class="flex gap-2">
+                <button class="copy-story px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Prophet Zakariyya: prayer for a righteous offspring and patience.">Copy</button>
+                <a href="https://quran.com/19/2-15" target="_blank" rel="noopener noreferrer" class="px-3 py-1 border rounded text-sm">Quran reference</a>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Prophet Yaḥyā (John the Baptist عليه السلام)</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">Known for piety, purity, and prophetic mission, supportive of truth and moral courage.</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Lesson: moral integrity and devotion.</p>
+              <div class="flex gap-2">
+                <button class="copy-story px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Prophet Yahya: purity, piety and moral courage.">Copy</button>
+                <a href="https://quran.com/19/7-15" target="_blank" rel="noopener noreferrer" class="px-3 py-1 border rounded text-sm">Quran reference</a>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Prophet ʿĪsā (Jesus عليه السلام)</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">Miraculous birth, performed miracles by Allah’s permission, brought the Injil, and his message emphasized submission to Allah.</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Lesson: humility before Divine will and performing righteous deeds.</p>
+              <div class="flex gap-2">
+                <button class="copy-story px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Prophet Isa: miracles and a call to obey Allah alone.">Copy</button>
+                <a href="https://quran.com/3/45-55" target="_blank" rel="noopener noreferrer" class="px-3 py-1 border rounded text-sm">Quran reference</a>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Prophet Muḥammad ﷺ</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">Seal of the prophets; brought the final revelation, the Qur'an; exemplified compassion, justice, and practical guidance for life.</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Lesson: mercy, practical guidance, and ethical living.</p>
+              <div class="flex gap-2">
+                <button class="copy-story px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Prophet Muhammad ﷺ: final prophet, mercy to mankind and model of ethics.">Copy</button>
+                <a href="https://quran.com/33/40" target="_blank" rel="noopener noreferrer" class="px-3 py-1 border rounded text-sm">Quran reference</a>
+              </div>
+            </article>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- SAHABA SECTION (15 stories) -->
+      <section id="sahaba" class="mt-12 py-8 bg-gray-50 dark:bg-gray-800 rounded-xl hidden">
+        <div class="max-w-5xl mx-auto px-6">
+          <div class="flex items-center justify-between mb-6">
+            <h2 class="text-2xl font-bold text-emerald-600 dark:text-emerald-400">Sahaba Stories (selected)</h2>
+            <input id="sahaba-search" type="search" placeholder="Search Sahabi or keyword..." class="p-2 rounded-md border bg-white dark:bg-gray-900 focus:ring-2 focus:ring-emerald-500" />
+          </div>
+
+          <div id="sahaba-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- 15 Sahaba -->
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Abu Bakr As-Siddiq</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">Earliest convert, closest companion, first Caliph; renowned for sincerity, support during Hijra, and leadership in early Islam.</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Lesson: unwavering support for truth and humility in leadership.</p>
+              <div class="flex gap-2">
+                <button class="copy-story px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Abu Bakr: earliest convert, close companion, first Caliph.">Copy</button>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Umar ibn al-Khaṭṭāb</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">Second Caliph, famed for justice, administrative reforms, and strong enforcement of Qur'anic law.</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Lesson: strong leadership balanced with justice and accountability.</p>
+              <div class="flex gap-2">
+                <button class="copy-story px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Umar ibn al-Khattab: justice-driven leadership and reforms.">Copy</button>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Uthmān ibn ʿAffān</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">Third Caliph known for his generosity and commissioning the compilation of the Qur'an into a single codex during his rule.</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Lesson: stewardship of the text and generous support of the community.</p>
+              <div class="flex gap-2">
+                <button class="copy-story px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Uthman: generosity and compilation of the Qur'an.">Copy</button>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">ʿAlī ibn Abī Ṭālib</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">Cousin and son-in-law of the Prophet ﷺ; known for knowledge, bravery, and later Caliphate leadership.</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Lesson: scholarship, courage, and devotion.</p>
+              <div class="flex gap-2">
+                <button class="copy-story px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Ali: knowledge, bravery, and devotion to justice.">Copy</button>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">ʿĀʾisha bint Abī Bakr</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">Wife of the Prophet ﷺ, major transmitter of Hadith, known for intelligence and jurisprudential contributions.</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Lesson: active role of women in preserving and teaching knowledge.</p>
+              <div class="flex gap-2">
+                <button class="copy-story px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Aisha: key transmitter of hadith and scholar.">Copy</button>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Khadīja bint Khuwaylid</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">First wife of the Prophet ﷺ and first believer; immense support during early prophethood and charitable spirit.</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Lesson: steadfast faith and supportive partnership in mission.</p>
+              <div class="flex gap-2">
+                <button class="copy-story px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Khadija: first believer and rock-solid support to the Prophet ﷺ.">Copy</button>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Bilal ibn Rabah</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">Former slave freed by Islam, first muezzin (caller to prayer), symbol of equality and steadfastness under persecution.</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Lesson: dignity, resilience and centrality of worship.</p>
+              <div class="flex gap-2">
+                <button class="copy-story px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Bilal: first muezzin and symbol of equality in Islam.">Copy</button>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Salman al-Fārisī</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">A seeker of truth who traveled widely and embraced Islam; advised the trench strategy in Battle of the Trench.</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Lesson: perseverance in seeking Truth and strategic contribution.</p>
+              <div class="flex gap-2">
+                <button class="copy-story px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Salman al-Farsi: seeker of truth and strategist at the Battle of the Trench.">Copy</button>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">ʿAmmār ibn Yāsir</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">Early convert and endured persecution; known for steadfast faith and long service to the Prophet ﷺ.</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Lesson: patience in trial and steadfast loyalty.</p>
+              <div class="flex gap-2">
+                <button class="copy-story px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Ammar ibn Yasir: patient shahid and devoted companion.">Copy</button>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Talḥa ibn ʿUbaydullāh</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">Valiant companion, played major role in early battles and charity; considered among the ten promised Paradise.</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Lesson: courage combined with generosity.</p>
+              <div class="flex gap-2">
+                <button class="copy-story px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Talha: brave companion and generous supporter of the Prophet.">Copy</button>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Zubayr ibn al-Awwām</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">One of the earliest converts and fierce warrior; known for loyalty and devotion to the Prophet ﷺ.</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Lesson: steadfastness in faith and action.</p>
+              <div class="flex gap-2">
+                <button class="copy-story px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Zubayr: early convert, devoted and courageous.">Copy</button>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Saʿd ibn Abī Waqqās</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">Known as a skilled archer and military commander; led the Muslim army at Qadisiyyah, helping expand the early Islamic state.</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Lesson: competence, leadership and trust in Allah during campaigns.</p>
+              <div class="flex gap-2">
+                <button class="copy-story px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Sa'd ibn Abi Waqqas: military leader and esteemed companion.">Copy</button>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">ʿAbdullāh ibn Masʿūd</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">A close companion and learned reciter of the Qur'an; transmitted many hadiths and valuable knowledge.</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Lesson: dedication to learning and teaching the Qur'an.</p>
+              <div class="flex gap-2">
+                <button class="copy-story px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Abdullah ibn Mas'ud: Qur'anic scholar and transmitter of hadith.">Copy</button>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Hudhayfah ibn al-Yaman</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">Trusted by the Prophet ﷺ to know people's secrets and often asked about faith and trials; known for prudence.</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Lesson: confidentiality, prudence, and service in tricky times.</p>
+              <div class="flex gap-2">
+                <button class="copy-story px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Hudhayfah: trusted confidant and prudent companion.">Copy</button>
+              </div>
+            </article>
+
+            <article class="content-card p-4 bg-white dark:bg-gray-900 shadow rounded-lg">
+              <h3 class="font-semibold mb-2">Umm Salamah (Hind bint Abi Umayya)</h3>
+              <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">Wife of the Prophet ﷺ known for wisdom and narrating many hadiths; she provided counsel and narrated important events.</p>
+              <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Lesson: women as transmitters of knowledge and wise advisors.</p>
+              <div class="flex gap-2">
+                <button class="copy-story px-3 py-1 bg-emerald-600 text-white rounded text-sm" data-text="Umm Salama: wise companion and transmitter of knowledge.">Copy</button>
+              </div>
+            </article>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- ABOUT (hidden by default) -->
+      <section id="about" class="mt-12 py-12 bg-gray-100 dark:bg-gray-800 rounded-xl hidden">
+        <div class="max-w-5xl mx-auto px-6 text-center">
+          <h2 class="text-3xl font-bold text-emerald-600 dark:text-emerald-400 mb-4">About Islamy</h2>
+          <p class="text-gray-700 dark:text-gray-300 leading-relaxed max-w-3xl mx-auto">
+            Islamy is a lightweight, respectful assistant for Islamic knowledge. It helps you explore Quranic verses, Hadith explanations, historical context,
+            and everyday Islamic practices in both English and Arabic. Answers are generated using a language model and curated to be polite and context-aware.
+          </p>
+        </div>
+      </section>
+
+      <!-- CONTACT (hidden by default) -->
+      <section id="contact" class="mt-12 py-12 bg-white dark:bg-gray-900 rounded-xl hidden">
+        <div class="max-w-4xl mx-auto px-6 text-center">
+          <h2 class="text-3xl font-bold text-emerald-600 dark:text-emerald-400 mb-3">Contact & Platforms</h2>
+          <p class="text-gray-600 dark:text-gray-400 mb-6">
+            Reach out or follow on my platforms — click an icon to open the link or visit my website.
+          </p>
+
+          <div class="flex items-center justify-center space-x-6">
+            <a href="https://www.youtube.com/@KingYassino" target="_blank" rel="noopener noreferrer" aria-label="YouTube" class="text-[#8892b0] hover:text-[#64ffda] transition-colors text-2xl"><i class="fa-brands fa-youtube platform-icon"></i></a>
+            <a href="https://www.linkedin.com/in/yassine-louati-9629a219a/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" class="text-[#8892b0] hover:text-[#64ffda] transition-colors text-2xl"><i class="fa-brands fa-linkedin platform-icon"></i></a>
+            <a href="https://github.com/Yassino14" target="_blank" rel="noopener noreferrer" aria-label="GitHub" class="text-[#8892b0] hover:text-[#64ffda] transition-colors text-2xl"><i class="fa-brands fa-github platform-icon"></i></a>
+            <a href="https://www.upwork.com/freelancers/~01ff93ad493d0f6467" target="_blank" rel="noopener noreferrer" aria-label="Upwork" class="text-[#8892b0] hover:text-[#64ffda] transition-colors text-2xl"><i class="fa-brands fa-upwork platform-icon"></i></a>
+            <a href="https://www.yassinolouati.me" target="_blank" rel="noopener noreferrer" aria-label="Website" class="text-[#8892b0] hover:text-[#64ffda] transition-colors text-2xl"><i class="fa-solid fa-globe platform-icon"></i></a>
+            <button id="copy-email-btn" type="button" class="ml-1 text-[#8892b0] hover:text-[#64ffda] transition-colors text-xl" aria-label="Copy email"><i class="fa-regular fa-clipboard platform-icon"></i></button>
+          </div>
+
+          <div id="contact-toast" class="fixed bottom-8 left-1/2 transform -translate-x-1/2 bg-gray-800 text-white px-4 py-2 rounded-md text-sm shadow-lg opacity-0 pointer-events-none transition-opacity duration-200">
+            Copied to clipboard
+          </div>
+        </div>
+      </section>
+
+      <!-- Footer -->
+      <footer class="mt-10 py-6 text-center text-gray-600 dark:text-gray-400">
+        <p>&copy; <span id="year"></span> Islamy. All rights reserved.</p>
+      </footer>
+    </div>
+  </main>
+
+  <!-- Scripts -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // DOM refs
+      const chatForm = document.getElementById('chat-form');
+      const chatInput = document.getElementById('chat-input');
+      const sendButton = document.getElementById('send-button');
+      const messagesList = document.getElementById('messages-list');
+      const chatCard = document.getElementById('chat-card');
+      const apiKeyInput = document.getElementById('api-key-input');
+      const apiKeyBanner = document.getElementById('api-key-banner');
+      const saveKeyBtn = document.getElementById('save-key-btn');
+      const navbar = document.getElementById('navbar');
+      const mobileMenuButton = document.getElementById('mobile-menu-button');
+      const mobileMenu = document.getElementById('mobile-menu');
+      const themeToggles = [document.getElementById('theme-toggle'), document.getElementById('theme-toggle-mobile')];
+      const langToggles = [document.getElementById('language-toggle'), document.getElementById('language-toggle-mobile')];
+      const clearChatButton = document.getElementById('clear-chat-button');
+      const chatSection = document.getElementById('chat-section');
+      const aboutSection = document.getElementById('about');
+      const contactSection = document.getElementById('contact');
+      const quranSection = document.getElementById('quran');
+      const hadithSection = document.getElementById('hadith');
+      const prophetsSection = document.getElementById('prophets');
+      const sahabaSection = document.getElementById('sahaba');
+
+      // nav links
+      const desktopNavLinks = document.querySelectorAll('.nav-item[data-section]');
+      const mobileNavLinks = mobileMenu.querySelectorAll('a[data-section]');
+      const allNavLinks = [...desktopNavLinks, ...mobileNavLinks];
+
+      // search inputs
+      const quranSearch = document.getElementById('quran-search');
+      const hadithSearch = document.getElementById('hadith-search');
+      const prophetsSearch = document.getElementById('prophets-search');
+      const sahabaSearch = document.getElementById('sahaba-search');
+
+      // state
+      let messages = [];
+      let isLoading = false;
+      let currentLanguage = 'en';
+      let apiKey = '';
+
+      // Load saved data
+      try {
+        messages = JSON.parse(localStorage.getItem('chat-messages')) || [];
+        currentLanguage = localStorage.getItem('language') || 'en';
+        apiKey = localStorage.getItem('gemini-api-key') || '';
+        apiKeyInput.value = apiKey;
+      } catch (e) { console.warn('Error loading saved data:', e); messages = []; }
+
+      // translations
+      const translations = {
+        en: {
+          chatTitle: "Ask about Islamic knowledge",
+          chatPlaceholder: "Ask a question...",
+          welcomeMessage: "Welcome to Islamy",
+          emptyMessage: "You can ask me anything about Islamic topics, from Quran verses to historical events.",
+          suggestedQuestions: [
+            "What are the five pillars of Islam?",
+            "Who was Prophet Muhammad (peace be upon him)?",
+            "Explain the concept of Zakat.",
+            "Tell me about the importance of Friday prayer."
+          ],
+          langToggle: "ع",
+          errorApiKey: "Please enter your Google Gemini API key to start chatting.",
+          errorGeneral: "Sorry, there was an error. Please try again.",
+          thinking: "Thinking..."
+        },
+        ar: {
+          chatTitle: "اسأل عن المعرفة الإسلامية",
+          chatPlaceholder: "اطرح سؤالاً...",
+          welcomeMessage: "مرحبًا بك في إسلامي",
+          emptyMessage: "يمكنك أن تسألني أي شيء عن المواضيع الإسلامية، من آيات قرآنية إلى أحداث تاريخية.",
+          suggestedQuestions: [
+            "ما هي أركان الإسلام الخمسة؟",
+            "من هو النبي محمد (صلى الله عليه وسلم)؟",
+            "اشرح مفهوم الزكاة.",
+            "حدثني عن أهمية صلاة الجمعة."
+          ],
+          langToggle: "EN",
+          errorApiKey: "يرجى إدخال مفتاح واجهة برمجة التطبيقات Google Gemini لبدء المحادثة.",
+          errorGeneral: "عذراً، حدث خطأ. يرجى المحاولة مرة أخرى.",
+          thinking: "جاري التفكير..."
+        }
+      };
+
+      // ---------- Chat rendering (same as before) ----------
+      function renderChat() {
+        const lang = translations[currentLanguage];
+        document.getElementById('chat-title').textContent = lang.chatTitle;
+        chatInput.placeholder = lang.chatPlaceholder;
+        langToggles.forEach(btn => btn.textContent = lang.langToggle);
+        if (currentLanguage === 'ar') { chatCard.dir = 'rtl'; document.body.dir = 'rtl'; } else { chatCard.dir = 'ltr'; document.body.dir = 'ltr'; }
+        messagesList.innerHTML = '';
+        if (messages.length === 0) {
+          renderWelcomeScreen();
+        } else {
+          messages.forEach((message, index) => {
+            const messageEl = createMessageElement(message);
+            messagesList.appendChild(messageEl);
+            setTimeout(() => messageEl.classList.add('visible'), index * 40);
+          });
+        }
+        updateSendButtonState();
+        scrollToBottom();
+      }
+
+      function renderWelcomeScreen() {
+        const lang = translations[currentLanguage];
+        messagesList.innerHTML = `
+          <div class="flex flex-col items-center justify-center h-full text-center text-gray-500 p-6">
+            <i data-lucide="sparkles" class="h-12 w-12 text-emerald-500 mb-4 opacity-70"></i>
+            <p class="text-lg mb-2 font-medium">${lang.welcomeMessage}</p>
+            <p class="mb-6">${lang.emptyMessage}</p>
+            <div class="grid grid-cols-1 gap-2 w-full max-w-md">
+              ${lang.suggestedQuestions.map(q => `
+                <button class="suggestion-btn text-left p-3 text-sm border rounded-md hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors border-emerald-200 dark:border-emerald-800 hover:border-emerald-300 dark:hover:border-emerald-700">
+                  ${q}
+                </button>
+              `).join('')}
+            </div>
+          </div>`;
+        lucide.createIcons();
+        document.querySelectorAll('.suggestion-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            chatInput.value = btn.textContent.trim();
+            chatInput.focus();
+            updateSendButtonState();
+          });
+        });
+      }
+
+      function renderMarkdown(text) {
+        text = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+        text = text.replace(/(?<!\* )\*(.*?)\*/g, '<em>$1</em>');
+        text = text.replace(/^\s*\d+\.\s+(.*?)$/gm, '<li class="numbered">$1</li>');
+        text = text.replace(/^\s*[\*\-\+]\s+(.*?)$/gm, '<li class="bullet">$1</li>');
+        text = text.replace(/(<li class="numbered">.*?<\/li>)(?:\s*<li class="numbered">.*?<\/li>)*/gs, (m) => `<ol class="list-decimal list-inside space-y-1 my-2">${m.replace(/class="numbered"/g,'')}</ol>`);
+        text = text.replace(/(<li class="bullet">.*?<\/li>)(?:\s*<li class="bullet">.*?<\/li>)*/gs, (m) => `<ul class="list-disc list-inside space-y-1 my-2">${m.replace(/class="bullet"/g,'')}</ul>`);
+        text = text.replace(/```([\s\S]*?)```/g, '<pre class="bg-gray-800 text-gray-100 p-3 rounded-md my-2 overflow-x-auto"><code>$1</code></pre>');
+        text = text.replace(/`([^`]+)`/g, '<code class="bg-gray-200 dark:bg-gray-700 px-1 py-0.5 rounded text-sm">$1</code>');
+        text = text.replace(/\n/g, '<br>');
+        return text;
+      }
+
+      function createMessageElement(message) {
+        const isUser = message.role === 'user';
+        const justifyClass = isUser ? 'justify-end' : 'justify-start';
+        const avatarInitial = isUser ? (currentLanguage === 'en' ? 'U' : 'م') : (currentLanguage === 'en' ? 'I' : 'إ');
+        const bubbleColor = isUser ? 'bg-emerald-500 text-white' : 'bg-gray-100 text-gray-900 dark:bg-gray-800 dark:text-gray-100';
+        const el = document.createElement('div');
+        el.className = `message-item flex ${justifyClass} mb-4`;
+        const contentHTML = isUser ? message.content : renderMarkdown(message.content);
+        el.innerHTML = `
+          <div class="flex items-start gap-3 max-w-[85%] ${isUser ? 'flex-row-reverse' : ''}">
+            <div class="w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center ${isUser ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300' : 'bg-emerald-600 text-white'}">
+              <span class="text-sm font-bold">${avatarInitial}</span>
+            </div>
+            <div class="rounded-2xl px-4 py-3 ${bubbleColor} shadow-sm">
+              <div class="prose dark:prose-invert max-w-none text-sm leading-relaxed">
+                 ${contentHTML}
+              </div>
+            </div>
+          </div>`;
+        return el;
+      }
+
+      // ---------- Chat & API ----------
+      async function handleFormSubmit(e) {
+        e.preventDefault();
+        const userInput = chatInput.value.trim();
+        const currentApiKey = apiKeyInput.value.trim();
+        if (!currentApiKey) {
+          apiKeyBanner.classList.add('error');
+          apiKeyInput.focus();
+          alert(translations[currentLanguage].errorApiKey);
+          return;
+        }
+        apiKeyBanner.classList.remove('error');
+        apiKey = currentApiKey;
+        if (!userInput || isLoading) return;
+        messages.push({ role: 'user', content: userInput });
+        isLoading = true;
+        chatInput.value = '';
+        renderChat();
+        const loadingMessage = { role: 'assistant', content: translations[currentLanguage].thinking };
+        messages.push(loadingMessage);
+        renderChat();
+        try {
+          const aiResponse = await fetchAIResponse(userInput, apiKey);
+          messages.pop();
+          messages.push({ role: 'assistant', content: aiResponse });
+        } catch (error) {
+          console.error("API Error:", error);
+          messages.pop();
+          messages.push({ role: 'assistant', content: `${translations[currentLanguage].errorGeneral}\n\nError details: ${error.message}` });
+        } finally {
+          isLoading = false;
+          renderChat();
+          try { localStorage.setItem('chat-messages', JSON.stringify(messages)); } catch (e) {}
+        }
+      }
+
+      async function fetchAIResponse(userInput, apiKey) {
+        const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
+        const conversationHistory = messages.slice(0, -1).map(msg => ({ role: msg.role === 'user' ? 'user' : 'model', parts: [{ text: msg.content }] }));
+        const systemPrompt = currentLanguage === 'ar'
+          ? "أنت إسلامي، مساعد ذكي متخصص في المعرفة الإسلامية. أجب على جميع الأسئلة بدقة واحترام. استخدم اللغة العربية عند الرد."
+          : "You are Islamy, a helpful and knowledgeable AI assistant specializing in Islamic knowledge. Answer all questions accurately and respectfully using English.";
+        const payload = { contents: [...conversationHistory, { role: 'user', parts: [{ text: userInput }] }], generationConfig: { temperature: 0.7, maxOutputTokens: 1000 }, safetySettings: [
+            { category: "HARM_CATEGORY_HARASSMENT", threshold: "BLOCK_MEDIUM_AND_ABOVE" },
+            { category: "HARM_CATEGORY_HATE_SPEECH", threshold: "BLOCK_MEDIUM_AND_ABOVE" },
+            { category: "HARM_CATEGORY_SEXUALLY_EXPLICIT", threshold: "BLOCK_MEDIUM_AND_ABOVE" },
+            { category: "HARM_CATEGORY_DANGEROUS_CONTENT", threshold: "BLOCK_MEDIUM_AND_ABOVE" },
+          ], systemInstruction: { parts: [{ text: systemPrompt }] } };
+        const response = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({}));
+          const errorMessage = errorData?.error?.message || `HTTP ${response.status}: ${response.statusText}`;
+          throw new Error(errorMessage);
+        }
+        const data = await response.json();
+        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!text) throw new Error("No response text received from the API");
+        return text;
+      }
+
+      // ---------- UI helpers ----------
+      function updateSendButtonState() {
+        const userInput = chatInput.value.trim();
+        sendButton.disabled = isLoading || !userInput || !apiKeyInput.value.trim();
+        sendButton.innerHTML = isLoading ? '<i data-lucide="loader-2" class="h-4 w-4 animate-spin"></i>' : '<i data-lucide="send" class="h-4 w-4"></i>';
+        lucide.createIcons();
+      }
+      function scrollToBottom() { messagesList.scrollTop = messagesList.scrollHeight; }
+      function applyTheme(theme) { document.documentElement.classList.toggle('dark', theme === 'dark'); try { localStorage.setItem('theme', theme); } catch (e) {} }
+      function saveApiKey() { const key = apiKeyInput.value.trim(); if (key) { try { localStorage.setItem('gemini-api-key', key); apiKey = key; alert('API key saved successfully!'); apiKeyBanner.style.display = 'none'; } catch (e) { console.warn('Could not save API key:', e); alert('Could not save API key. Please try again.'); } } }
+
+      // ---------- Copy & toast helpers (used in content sections) ----------
+      function showToast(msg = 'Copied to clipboard') {
+        const toast = document.getElementById('contact-toast');
+        if (!toast) return;
+        toast.textContent = msg;
+        toast.style.opacity = '1';
+        toast.style.pointerEvents = 'auto';
+        setTimeout(() => { toast.style.opacity = '0'; toast.style.pointerEvents = 'none'; }, 1600);
+      }
+
+      document.getElementById('copy-email-btn').addEventListener('click', async () => {
+        const EMAIL = 'louati.yessine1@gmail.com';
+        try {
+          await navigator.clipboard.writeText(EMAIL);
+          showToast('Email copied to clipboard');
+        } catch (err) {
+          window.prompt('Copy this email', EMAIL);
+        }
+      });
+
+      // Copy verse/hadith/story buttons (delegate)
+      document.addEventListener('click', async (e) => {
+        const target = e.target.closest('button');
+        if (!target) return;
+        // copy-verse
+        if (target.classList.contains('copy-verse')) {
+          const text = target.dataset.text || '';
+          try { await navigator.clipboard.writeText(text); showToast('Verse copied'); } catch (err) { window.prompt('Copy verse', text); }
+        }
+        if (target.classList.contains('copy-hadith')) {
+          const text = target.dataset.text || '';
+          try { await navigator.clipboard.writeText(text); showToast('Hadith copied'); } catch (err) { window.prompt('Copy hadith', text); }
+        }
+        if (target.classList.contains('copy-story')) {
+          const text = target.dataset.text || '';
+          try { await navigator.clipboard.writeText(text); showToast('Text copied'); } catch (err) { window.prompt('Copy text', text); }
+        }
+      });
+
+      // ---------- Search / Filter handlers ----------
+      function filterList(containerId, query) {
+        const container = document.getElementById(containerId);
+        if (!container) return;
+        const cards = Array.from(container.querySelectorAll('.content-card'));
+        const q = (query || '').trim().toLowerCase();
+        cards.forEach(card => {
+          const text = card.innerText.toLowerCase();
+          card.style.display = q === '' || text.includes(q) ? '' : 'none';
+        });
+      }
+      if (quranSearch) quranSearch.addEventListener('input', (e) => filterList('quran-list', e.target.value));
+      if (hadithSearch) hadithSearch.addEventListener('input', (e) => filterList('hadith-list', e.target.value));
+      if (prophetsSearch) prophetsSearch.addEventListener('input', (e) => filterList('prophets-list', e.target.value));
+      if (sahabaSearch) sahabaSearch.addEventListener('input', (e) => filterList('sahaba-list', e.target.value));
+
+      // ---------- Events ----------
+      chatForm.addEventListener('submit', handleFormSubmit);
+      chatInput.addEventListener('input', updateSendButtonState);
+      apiKeyInput.addEventListener('input', updateSendButtonState);
+      saveKeyBtn.addEventListener('click', saveApiKey);
+
+      clearChatButton.addEventListener('click', () => {
+        const confirmText = currentLanguage === 'ar' ? 'هل أنت متأكد من أنك تريد مسح تاريخ المحادثة؟' : 'Are you sure you want to clear the chat history?';
+        if (confirm(confirmText)) {
+          messages = [];
+          try { localStorage.removeItem('chat-messages'); } catch (e) {}
+          renderChat();
+        }
+      });
+
+      // Navbar visual effect
+      let ticking = false;
+      function updateNavbar() {
+        const shouldAddEffects = window.scrollY > 10;
+        navbar.classList.toggle('bg-white/90', shouldAddEffects);
+        navbar.classList.toggle('dark:bg-gray-900/90', shouldAddEffects);
+        navbar.classList.toggle('backdrop-blur-md', shouldAddEffects);
+        navbar.classList.toggle('shadow-md', shouldAddEffects);
+        ticking = false;
+      }
+      window.addEventListener('scroll', () => { if (!ticking) { requestAnimationFrame(updateNavbar); ticking = true; } });
+
+      // Mobile menu toggle
+      mobileMenuButton.addEventListener('click', () => {
+        const isHidden = mobileMenu.classList.toggle('hidden');
+        mobileMenuButton.innerHTML = isHidden ? '<i data-lucide="menu" class="h-6 w-6"></i>' : '<i data-lucide="x" class="h-6 w-6"></i>';
+        lucide.createIcons();
+      });
+
+      // Theme toggle
+      themeToggles.forEach(toggle => { if (!toggle) return; toggle.addEventListener('click', () => { const isDark = document.documentElement.classList.contains('dark'); const next = isDark ? 'light' : 'dark'; applyTheme(next); }); });
+
+      // Language toggle
+      langToggles.forEach(toggle => { if (!toggle) return; toggle.addEventListener('click', () => { currentLanguage = currentLanguage === 'en' ? 'ar' : 'en'; try { localStorage.setItem('language', currentLanguage); } catch (e) {} renderChat(); }); });
+
+      // Smooth scroll helper
+      function smoothScrollTo(targetEl) {
+        const offset = navbar.offsetHeight + 8;
+        const rect = targetEl.getBoundingClientRect();
+        const targetY = rect.top + window.scrollY - offset;
+        window.scrollTo({ top: targetY, behavior: 'smooth' });
+      }
+
+      // Show/hide sections
+      function hideAllSections() {
+        [chatSection, quranSection, hadithSection, prophetsSection, sahabaSection, aboutSection, contactSection].forEach(s => s && s.classList.add('hidden'));
+      }
+
+      function showSection(sectionId) {
+        hideAllSections();
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        document.querySelectorAll('#mobile-menu a').forEach(n => n.classList.remove('active'));
+        if (sectionId === 'home') {
+          chatSection.classList.remove('hidden');
+          document.querySelector('.nav-item[data-section="home"]')?.classList.add('active');
+          setTimeout(() => smoothScrollTo(chatSection), 30);
+        } else if (sectionId === 'quran') {
+          quranSection.classList.remove('hidden');
+          document.querySelector('.nav-item[data-section="quran"]')?.classList.add('active');
+          setTimeout(() => smoothScrollTo(quranSection), 60);
+        } else if (sectionId === 'hadith') {
+          hadithSection.classList.remove('hidden');
+          document.querySelector('.nav-item[data-section="hadith"]')?.classList.add('active');
+          setTimeout(() => smoothScrollTo(hadithSection), 60);
+        } else if (sectionId === 'prophets') {
+          prophetsSection.classList.remove('hidden');
+          document.querySelector('.nav-item[data-section="prophets"]')?.classList.add('active');
+          setTimeout(() => smoothScrollTo(prophetsSection), 60);
+        } else if (sectionId === 'sahaba') {
+          sahabaSection.classList.remove('hidden');
+          document.querySelector('.nav-item[data-section="sahaba"]')?.classList.add('active');
+          setTimeout(() => smoothScrollTo(sahabaSection), 60);
+        } else if (sectionId === 'about') {
+          aboutSection.classList.remove('hidden');
+          document.querySelector('.nav-item[data-section="about"]')?.classList.add('active');
+          setTimeout(() => smoothScrollTo(aboutSection), 60);
+        } else if (sectionId === 'contact') {
+          contactSection.classList.remove('hidden');
+          document.querySelector('.nav-item[data-section="contact"]')?.classList.add('active');
+          setTimeout(() => smoothScrollTo(contactSection), 60);
+        }
+      }
+
+      // Attach nav behavior
+      allNavLinks.forEach(link => {
+        link.addEventListener('click', (e) => {
+          e.preventDefault();
+          const sectionId = link.getAttribute('href')?.replace('#','') || link.dataset.section;
+          showSection(sectionId);
+          if (!mobileMenu.classList.contains('hidden')) {
+            mobileMenu.classList.add('hidden');
+            mobileMenuButton.innerHTML = '<i data-lucide="menu" class="h-6 w-6"></i>';
+            lucide.createIcons();
+          }
+        });
+      });
+
+      // Init
+      showSection('home');
+      try { const savedTheme = localStorage.getItem('theme') || 'light'; applyTheme(savedTheme); } catch (e) { applyTheme('light'); }
+      lucide.createIcons();
+      renderChat();
+      if (apiKey) apiKeyBanner.style.display = 'none';
+      document.getElementById('year').textContent = new Date().getFullYear();
+    });
+  </script>
+</body>
+</html>
